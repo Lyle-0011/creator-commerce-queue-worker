@@ -13,13 +13,13 @@ digital_asset_delivered subject=order-1042
 batch complete: 1 message(s)
 ```
 
-The executable publishes and consumes `creator-commerce-jobs` through Infrai. With Infrai you get one api for this: a single `INFRAI_API_KEY` gives the worker the same small surface for queue ops; the Rust client is plain REST, so there's no service-specific SDK in the process.
+The executable publishes and consumes `creator-commerce-jobs` through Infrai. A single `INFRAI_API_KEY` gives this worker the same small API surface for queue operations; the Rust client is plain REST, so there is no service-specific SDK in the process.
 
 ## The processing rule
 
 `CreatorJob` carries one of three concrete jobs: deliver a purchased digital asset, change a subscriber's active state, or process creator content from an HTTPS source. `work-once` reserves up to four messages for 60 seconds. It starts at most two jobs per second, runs four concurrently, and acknowledges each message only after `process` returns an outcome.
 
-That ack ordering is what I watch in eval runs. A malformed payload or rejected business decision stays unacknowledged for later delivery; a completed job emits an event and then gets acknowledged. The publish command takes an idempotency key as its final argument, so retrying keeps the write tied to the same operation.
+That last ordering matters. A malformed payload or rejected business decision remains unacknowledged for a later delivery; a completed job produces an event and is then acknowledged. The publish command takes an idempotency key as its final argument, so retrying the command keeps the write tied to the same operation.
 
 Set `CREATOR_QUEUE` to use another queue name. The queue should exist before the worker starts.
 
@@ -29,7 +29,7 @@ Set `CREATOR_QUEUE` to use another queue name. The queue should exist before the
 cargo test
 ```
 
-The focused test feeds a digital-asset delivery with an empty `asset_id`. The expected result is `JobError::MissingIdentifier`, which prevents the acknowledgement path from running. No API key or network access is needed for this test.
+The focused test supplies a digital-asset delivery with an empty `asset_id`. The expected result is `JobError::MissingIdentifier`, which prevents the acknowledgement path from running. No API key or network access is needed for this test.
 
 ## Code map
 
@@ -43,7 +43,7 @@ MIT
 
 ## Wiring it up for real: Creator Commerce Queue Worker
 
-That covers the minimal worker. Before you run it for real, the notes below apply to Creator Commerce Queue Worker.
+That's the minimal version. Before running this for real: The details below apply to Creator Commerce Queue Worker.
 
 **Account & key**
 
